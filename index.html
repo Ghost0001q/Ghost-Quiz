@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Camo Quiz App — Fixed Options</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Poppins", sans-serif; }
+    html,body { height: 100%; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: repeating-linear-gradient(
+        45deg,
+        #4b0082, #4b0082 40px,
+        #228b22 40px, #228b22 80px
+      );
+      color: #fff;
+    }
+
+    .quiz-container {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(0,0,0,0.78);
+      border-radius: 18px;
+      padding: 2rem;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.6);
+      overflow: hidden;
+      text-align: center;
+    }
+
+    h1 { color: #c3f5a6; font-size: 1.9rem; margin-bottom: 0.5rem; }
+    .subtitle { color: #d5a6f5; margin-bottom: 1.25rem; font-weight: 400; }
+
+    .btn {
+      background: linear-gradient(135deg,#4b0082,#6a0dad);
+      color: #fff; border: none; padding: 10px 18px;
+      border-radius: 12px; cursor: pointer; font-size: 1rem;
+      transition: transform .18s ease, box-shadow .2s ease;
+    }
+    .btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+
+    .progress-container {
+      width: 100%; height: 12px; background: rgba(255,255,255,0.08);
+      border-radius: 20px; overflow: hidden; margin: 1rem 0 1.25rem;
+    }
+    .progress-bar {
+      height: 12px; width: 0%; background: linear-gradient(90deg,#c3f5a6,#d5a6f5);
+      transition: width .45s cubic-bezier(.2,.9,.2,1);
+    }
+
+    .question-wrap { width: 100%; animation: slideIn .45s ease both; }
+    .q-meta { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:0.6rem; }
+    .q-number { font-size:0.95rem; color:#d5a6f5; }
+    .question { font-size:1.25rem; color:#c3f5a6; margin-bottom:0.75rem; text-align:left; }
+
+    .options { display: grid; gap:10px; }
+    label.option {
+      display:flex; align-items:center; gap:10px;
+      background: rgba(255,255,255,0.06); padding:10px; border-radius:12px;
+      cursor:pointer; transition: transform .18s, background .18s;
+      user-select: none; font-size:1rem; color: #fff;
+    }
+    label.option:hover { transform: scale(1.02); background: rgba(255,255,255,0.11); }
+    input[type="radio"] { transform: scale(1.2); accent-color: #c3f5a6; }
+
+    .controls { display:flex; gap:10px; justify-content:center; margin-top:1rem; flex-wrap:wrap; }
+    .result { margin-top:1rem; color:#d5a6f5; min-height:1.2rem; }
+
+    /* Animations */
+    @keyframes slideIn { from { opacity:0; transform: translateX(30px);} to { opacity:1; transform: translateX(0);} }
+    @keyframes slideOut { from { opacity:1; transform: translateX(0);} to { opacity:0; transform: translateX(-30px);} }
+
+    /* Responsive */
+    @media (max-width:600px) {
+      .question { font-size:1.05rem; }
+      h1 { font-size:1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container" id="quiz">
+    <div id="landing">
+      <h1>🎯 Camo Quiz Challenge</h1>
+      <div class="subtitle">10 questions — green & purple camo theme</div>
+      <button class="btn" id="startBtn">Start Quiz</button>
+    </div>
+
+    <div id="content" style="display:none;">
+      <h1>Camo Quiz</h1>
+      <div class="progress-container" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div id="questionArea" class="question-wrap" aria-live="polite"></div>
+
+      <div class="controls">
+        <button class="btn" id="nextBtn">Next ➡️</button>
+        <button class="btn" id="restartBtn" style="display:none;background:linear-gradient(135deg,#2a6b2a,#44337a);">🔁 Restart</button>
+      </div>
+
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+
+  <script>
+    // 10 questions — all option strings are plain text and may contain < or >
+    const quizData = [
+      {
+        question: "What does HTML stand for?",
+        options: [
+          "Hyperlinks and Text Markup Language",
+          "Home Tool Markup Language",
+          "Hyper Text Markup Language",
+          "Hyper Transfer Markup Line"
+        ],
+        correct: 2
+      },
+      {
+        question: "Which CSS property changes text color?",
+        options: ["font-style", "color", "text-color", "background-color"],
+        correct: 1
+      },
+      {
+        question: "Inside which HTML element do we put JavaScript?",
+        options: ["<script>", "<js>", "<code>", "<javascript>"],
+        correct: 0
+      },
+      {
+        question: "Which of these is NOT a JavaScript primitive data type?",
+        options: ["String", "Boolean", "Character", "Number"],
+        correct: 2
+      },
+      {
+        question: "What does CSS stand for?",
+        options: ["Cascading Style Sheets", "Creative Styling System", "Computer Styling Syntax", "Color Sheet Styling"],
+        correct: 0
+      },
+      {
+        question: "Which HTML tag is used for the largest heading?",
+        options: ["<head>", "<h6>", "<h1>", "<header>"],
+        correct: 2
+      },
+      {
+        question: "Which HTML attribute is used to define a link's destination?",
+        options: ["link", "href", "src", "target"],
+        correct: 1
+      },
+      {
+        question: "In CSS, how do you select an element with id 'demo'?",
+        options: [".demo", "#demo", "demo", "*demo"],
+        correct: 1
+      },
+      {
+        question: "Which keyword declares a block-scoped variable in modern JavaScript?",
+        options: ["var", "variable", "let", "constantly"],
+        correct: 2
+      },
+      {
+        question: "What symbol starts a single-line comment in JavaScript?",
+        options: ["// comment", "<!-- comment -->", "# comment", "-- comment"],
+        correct: 0
+      }
+    ];
+
+    // Utilities
+    function escapeHTML(str) {
+      // minimal escaping for inserting user-visible text into innerHTML
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    // Elements
+    const startBtn = document.getElementById("startBtn");
+    const landing = document.getElementById("landing");
+    const content = document.getElementById("content");
+    const questionArea = document.getElementById("questionArea");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const resultEl = document.getElementById("result");
+    const progressBar = document.getElementById("progressBar");
+
+    let current = 0;
+    let score = 0;
+
+    startBtn.addEventListener("click", startQuiz);
+    nextBtn.addEventListener("click", handleNext);
+    restartBtn.addEventListener("click", restartQuiz);
+
+    function startQuiz() {
+      landing.style.display = "none";
+      content.style.display = "block";
+      current = 0;
+      score = 0;
+      updateProgress();
+      showQuestion();
+      resultEl.textContent = "";
+      restartBtn.style.display = "none";
+      nextBtn.style.display = "inline-block";
+    }
+
+    function updateProgress() {
+      const pct = (current / quizData.length) * 100;
+      progressBar.style.width = pct + "%";
+    }
+
+    function showQuestion() {
+      const q = quizData[current];
+      // Build accessible question HTML and escape any < or >
+      const qNum = current + 1;
+      const optionsHtml = q.options.map((opt, i) =>
+        `<label class="option" data-index="${i}">
+           <input type="radio" name="option" value="${i}" />
+           <span>${escapeHTML(opt)}</span>
+         </label>`
+      ).join("");
+
+      questionArea.style.animation = "none";
+      // Force reflow to restart animation
+      void questionArea.offsetWidth;
+      questionArea.style.animation = "slideIn .45s ease both";
+
+      questionArea.innerHTML = `
+        <div class="q-meta">
+          <div class="q-number">Question ${qNum} / ${quizData.length}</div>
+          <div class="q-progress" aria-hidden="true">${Math.round((qNum/quizData.length)*100)}%</div>
+        </div>
+        <div class="question">${escapeHTML(q.question)}</div>
+        <div class="options">${optionsHtml}</div>
+      `;
+
+      // Clear previous feedback
+      resultEl.textContent = "";
+      // Auto-focus first radio for accessibility
+      const firstRadio = questionArea.querySelector('input[type="radio"]');
+      if (firstRadio) firstRadio.focus();
+    }
+
+    function handleNext() {
+      const checked = questionArea.querySelector('input[name="option"]:checked');
+      if (!checked) {
+        resultEl.textContent = "⚠️ Please select an answer!";
+        return;
+      }
+
+      const chosen = Number(checked.value);
+      const correct = quizData[current].correct;
+      const isCorrect = chosen === correct;
+
+      if (isCorrect) {
+        score++;
+        resultEl.textContent = "✅ Correct!";
+      } else {
+        // Show which option was correct (escaped)
+        const correctText = escapeHTML(quizData[current].options[correct]);
+        resultEl.innerHTML = `❌ Wrong! Correct: <strong>${correctText}</strong>`;
+      }
+
+      // animate out
+      questionArea.style.animation = "slideOut .34s ease both";
+
+      // Move on after short timeout to allow animation
+      setTimeout(() => {
+        current++;
+        updateProgress();
+        if (current < quizData.length) {
+          showQuestion();
+        } else {
+          showResult();
+        }
+      }, 360);
+    }
+
+    function showResult() {
+      progressBar.style.width = "100%";
+      questionArea.style.animation = "none";
+      questionArea.innerHTML = `
+        <div style="padding:10px 0;">
+          <h2 style="margin-bottom:8px;">🏁 Final Score: ${score} / ${quizData.length}</h2>
+          <p>${getFeedback(score)}</p>
+        </div>
+      `;
+      resultEl.textContent = "";
+      // Show restart, hide next
+      restartBtn.style.display = "inline-block";
+      nextBtn.style.display = "none";
+    }
+
+    function getFeedback(s) {
+      if (s === quizData.length) return "🎉 Perfect! You’re a code genius!";
+      if (s >= quizData.length * 0.8) return "💪 Excellent work!";
+      if (s >= quizData.length * 0.5) return "👍 Good job — keep practicing!";
+      return "🧠 Keep going — practice makes perfect!";
+    }
+
+    function restartQuiz() {
+      startQuiz();
+      // scroll top-ish if needed
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
